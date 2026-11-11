@@ -23,6 +23,7 @@ from volcengine_audio import (
   RealtimeTTSSentenceStartResponse,
   SayHelloRequest,
   UpdateConfigRequest,
+  VolcengineTTSFunctions,
 )
 
 
@@ -333,13 +334,47 @@ def test_conversation_event_payloads_use_latest_event_ids():
   assert delete_meta['items'][0]['item_id'] == 'id1'
 
 
-def test_realtime_event_enums_include_latest_ack_ids():
-  assert EventReceive.ConfigUpdated.value == 251
-  assert EventReceive.ConversationTruncated.value == 570
+@pytest.mark.parametrize(
+  ('wire_event', 'event', 'payload', 'expected'),
+  [
+    (251, EventReceive.ConfigUpdated, b'{}', {}),
+    (570, EventReceive.ConversationTruncated, b'', b''),
+  ],
+)
+def test_realtime_acknowledgements_parse_documented_server_frames(
+  wire_event, event, payload, expected
+):
+  """Snapshot1594356: configuration/truncation acknowledgements are events."""
+  session = '对话-session'.encode()
+  frame = (
+    b'\x11\x94\x10\x00'
+    + struct.pack('>II', wire_event, len(session))
+    + session
+    + struct.pack('>I', len(payload))
+    + payload
+  )
+  decoded_event, session_id, decoded = (
+    VolcengineTTSFunctions.extract_response_payload(frame)
+  )
+  assert decoded_event is event
+  assert (session_id, decoded) == ('对话-session', expected)
 
 
 def test_asr_ended_response_accepts_empty_payload():
-  response = ASREndedResponse.model_validate({})
+  session = b'asr-session'
+  frame = (
+    b'\x11\x94\x10\x00'
+    + struct.pack('>II', 459, len(session))
+    + session
+    + struct.pack('>I', 2)
+    + b'{}'
+  )
+  event, session_id, payload = VolcengineTTSFunctions.extract_response_payload(
+    frame
+  )
+  assert event is EventReceive.ASREnded
+  assert (session_id, payload) == ('asr-session', {})
+  response = ASREndedResponse.model_validate(payload)
   assert response.model_dump() == {
     'comfort_wait_time': None,
     'last_resp_cost_time': None,

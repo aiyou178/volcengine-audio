@@ -1,9 +1,10 @@
 """Tests for volcengine_audio.tts module."""
 
 import gzip
+import struct
+
 import orjson
 import pytest
-import struct
 
 from volcengine_audio import (
   CompressionMethod,
@@ -25,35 +26,93 @@ from volcengine_audio import (
 )
 
 
+def _decode_session_frame(payload: bytes) -> tuple[int, str, dict]:
+  """Read the documented session frame independently of its generator."""
+  assert payload[:4] == b'\x11\x14\x10\x00'
+  event, session_size = struct.unpack('>II', payload[4:12])
+  session_end = 12 + session_size
+  session = payload[12:session_end].decode()
+  size = struct.unpack('>I', payload[session_end : session_end + 4])[0]
+  assert len(payload) == session_end + 4 + size
+  return event, session, orjson.loads(payload[session_end + 4 :])
+
+
 class TestTTSReqParamsSchema:
   """Test TTS request schema alignment with Volcengine docs."""
 
-  def test_audio_params_defaults_match_doc(self):
-    """emotion_scale and enable_subtitle should match doc defaults."""
-    req = TTSReqParams(speaker='zh_female_test')
-    dumped = req.model_dump()
-
-    assert dumped['audio_params']['emotion_scale'] == 4
-    assert dumped['audio_params']['enable_subtitle'] is False
-
-  def test_audio_params_syncs_timestamp_and_subtitle(self):
-    """Enabling either timestamp or subtitle should enable both."""
-    timestamp_req = TTSReqParams(
-      speaker='zh_female_test',
-      audio_params=TTSReqParams.AudioParams(enable_timestamp=True),
+  @pytest.mark.parametrize(
+    ('format_', 'wire_format', 'options', 'scale', 'timing'),
+    [
+      (TTSAudioFormat.mp3, 'mp3', {}, 4, False),
+      (
+        TTSAudioFormat.wav,
+        'wav',
+        {'enable_timestamp': True, 'emotion_scale': 1},
+        1,
+        True,
+      ),
+      (
+        TTSAudioFormat.pcm,
+        'pcm',
+        {
+          'enable_subtitle': True,
+          'enable_timestamp': False,
+          'emotion_scale': 5,
+        },
+        5,
+        True,
+      ),
+      (
+        TTSAudioFormat.ogg_opus,
+        'ogg_opus',
+        {'enable_timestamp': True, 'enable_subtitle': False},
+        4,
+        True,
+      ),
+      (
+        TTSAudioFormat.mp3,
+        'mp3',
+        {'enable_timestamp': True, 'enable_subtitle': True},
+        4,
+        True,
+      ),
+    ],
+  )
+  def test_audio_options_reach_complete_task_frame(
+    self, format_, wire_format, options, scale, timing
+  ):
+    """Doc1329505: codec selection and timing options survive framing."""
+    assert wire_format in TTSAudioFormat.list()
+    audio = TTSReqParams.AudioParams(format=format_, **options)
+    frame = VolcengineTTSFunctions.task_request_payload(
+      'audio-session',
+      '欢迎。',
+      'zh_female_test',
+      audio.model_dump(mode='json'),
     )
-    subtitle_req = TTSReqParams(
-      speaker='zh_female_test',
-      audio_params=TTSReqParams.AudioParams(enable_subtitle=True),
+    assert _decode_session_frame(frame) == (
+      200,
+      'audio-session',
+      {
+        'event': 200,
+        'namespace': 'BidirectionalTTS',
+        'req_params': {
+          'text': '欢迎。',
+          'speaker': 'zh_female_test',
+          'audio_params': {
+            'format': wire_format,
+            'sample_rate': 24000,
+            'bit_rate': None,
+            'emotion': None,
+            'emotion_scale': scale,
+            'speech_rate': 0,
+            'loudness_rate': 0,
+            'enable_timestamp': timing,
+            'enable_subtitle': timing,
+          },
+        },
+      },
     )
-
-    timestamp_dump = timestamp_req.model_dump()
-    subtitle_dump = subtitle_req.model_dump()
-
-    assert timestamp_dump['audio_params']['enable_timestamp'] is True
-    assert timestamp_dump['audio_params']['enable_subtitle'] is True
-    assert subtitle_dump['audio_params']['enable_timestamp'] is True
-    assert subtitle_dump['audio_params']['enable_subtitle'] is True
 
   def test_additions_serializes_aigc_metadata_and_new_fields(self):
     """additions should serialize to JSON string with new doc fields."""
@@ -93,41 +152,8 @@ class TestTTSReqParamsSchema:
     with pytest.raises(ValueError, match='latex_parser=v2'):
       TTSReqParams.Additions(latex_parser='v2')
 
-  def test_concurrent_resource_ids_match_latest_docs(self):
-    """Concurrent resource ids should use the latest concurr suffix."""
-    assert TTSBigmodelResourceType.seed_tts_1_0_concurr.value == (
-      'seed-tts-1.0-concurr'
-    )
-    assert TTSBigmodelResourceType.voice_clone_1_0_concurr.value == (
-      'seed-icl-1.0-concurr'
-    )
-
-  def test_bidirectional_model_enum_matches_latest_docs(self):
-    """Bidirectional model enum values should match the latest docs."""
-    assert TTSBigmodelModelType.seed_tts_1_1.value == 'seed-tts-1.1'
-    assert (
-      TTSBigmodelModelType.seed_tts_2_0_expressive.value
-      == 'seed-tts-2.0-expressive'
-    )
-    assert (
-      TTSBigmodelModelType.seed_tts_2_0_standard.value
-      == 'seed-tts-2.0-standard'
-    )
-
-  def test_bidirectional_req_params_uses_model_enum(self):
-    """Bidirectional req_params.model should serialize the new model enum."""
-    req = VolcengineTTSBidirectionRequest.ReqParams(
-      text='hello',
-      speaker='saturn_test_voice',
-      model=TTSBigmodelModelType.seed_tts_2_0_standard,
-    )
-
-    dumped = req.model_dump()
-
-    assert dumped['model'] == 'seed-tts-2.0-standard'
-
-  def test_tts_subtitle_schema_matches_2_0_payload(self):
-    """TTS 2.0 subtitle payload should use the shared timing schema."""
+  def test_tts_subtitle_server_frame_preserves_complete_timing_payload(self):
+    """Decode a subtitle event rather than inspecting a TypedDict literal."""
     word: TTSTimedWord = {
       'confidence': 0.9,
       'startTime': 0.1,
@@ -140,44 +166,133 @@ class TestTTSReqParamsSchema:
       'words': [word],
     }
 
-    assert payload['words'][0]['word'] == 'hello'
-
-  def test_event_receive_includes_tts_subtitle(self):
-    """Protocol enum should include the TTSSubtitle event id."""
-    assert EventReceive.TTSSubtitle.value == 364
-
-  def test_resource_model_mapping_accepts_valid_pairs(self):
-    """Resource ids and req_params.model should align by major version."""
-    validate_tts_resource_model_mapping(
-      TTSBigmodelResourceType.seed_tts_1_0,
-      None,
+    encoded = orjson.dumps(payload)
+    session = b'subtitle-session'
+    frame = (
+      b'\x11\x94\x10\x00'
+      + struct.pack('>II', 364, len(session))
+      + session
+      + struct.pack('>I', len(encoded))
+      + encoded
     )
-    validate_tts_resource_model_mapping(
-      TTSBigmodelResourceType.seed_tts_1_0,
-      TTSBigmodelModelType.seed_tts_1_1,
+    event, session_id, decoded = (
+      VolcengineTTSFunctions.extract_response_payload(frame)
     )
+    assert event is EventReceive.TTSSubtitle
+    assert (session_id, decoded) == ('subtitle-session', payload)
+
+  @pytest.mark.parametrize(
+    ('resource_id', 'model', 'wire_model'),
+    [
+      ('seed-tts-1.0', None, None),
+      ('seed-tts-1.0', TTSBigmodelModelType.seed_tts_1_1, 'seed-tts-1.1'),
+      (
+        'seed-tts-1.0-concurr',
+        TTSBigmodelModelType.seed_tts_1_1,
+        'seed-tts-1.1',
+      ),
+      (
+        'seed-icl-1.0-concurr',
+        TTSBigmodelModelType.seed_tts_1_1,
+        'seed-tts-1.1',
+      ),
+      (
+        'seed-tts-2.0',
+        TTSBigmodelModelType.seed_tts_2_0_expressive,
+        'seed-tts-2.0-expressive',
+      ),
+      (
+        'seed-tts-2.0',
+        TTSBigmodelModelType.seed_tts_2_0_standard,
+        'seed-tts-2.0-standard',
+      ),
+      (
+        'seed-icl-2.0',
+        TTSBigmodelModelType.seed_tts_2_0_expressive,
+        'seed-tts-2.0-expressive',
+      ),
+      (
+        'seed-icl-2.0',
+        TTSBigmodelModelType.seed_tts_2_0_standard,
+        'seed-tts-2.0-standard',
+      ),
+    ],
+  )
+  def test_resource_model_selection_reaches_complete_start_session_frame(
+    self, resource_id, model, wire_model
+  ):
+    """Consume documented resource IDs and serialize their selected model."""
     validate_tts_resource_model_mapping(
-      TTSBigmodelResourceType.seed_tts_2_0,
-      TTSBigmodelModelType.seed_tts_2_0_standard,
+      TTSBigmodelResourceType(resource_id), model
+    )
+    request = VolcengineTTSBidirectionRequest.ReqParams(
+      text='你好', speaker='test-speaker', model=model
+    )
+    frame = VolcengineTTSFunctions.start_session_payload(
+      'model-session',
+      request.model_dump(mode='json', exclude_none=True),
+      {'uid': 'test-user'},
+    )
+    expected = {
+      'speaker': 'test-speaker',
+      'audio_params': {
+        'format': 'mp3',
+        'sample_rate': 24000,
+        'emotion_scale': 4,
+        'speech_rate': 0,
+        'loudness_rate': 0,
+        'enable_timestamp': False,
+        'enable_subtitle': False,
+      },
+      'text': '你好',
+    }
+    if wire_model is not None:
+      expected['model'] = wire_model
+    assert _decode_session_frame(frame) == (
+      100,
+      'model-session',
+      {
+        'req_params': expected,
+        'namespace': 'BidirectionalTTS',
+        'event': 100,
+        'user': {'uid': 'test-user'},
+      },
     )
 
-  def test_resource_model_mapping_rejects_invalid_pairs(self):
-    """Invalid 1.0/2.0 resource-model combinations should fail validation."""
-    with pytest.raises(
-      ValueError, match='Invalid TTS resource_id/model mapping'
-    ):
-      validate_tts_resource_model_mapping(
+  @pytest.mark.parametrize(
+    ('resource', 'model', 'message'),
+    [
+      (
         TTSBigmodelResourceType.seed_tts_1_0,
         TTSBigmodelModelType.seed_tts_2_0_standard,
-      )
-
-    with pytest.raises(
-      ValueError, match='Invalid TTS resource_id/model mapping'
-    ):
-      validate_tts_resource_model_mapping(
+        'seed-tts-1.0 is not compatible with seed-tts-2.0-standard',
+      ),
+      (
         TTSBigmodelResourceType.seed_tts_2_0,
         TTSBigmodelModelType.seed_tts_1_1,
-      )
+        'seed-tts-2.0 is not compatible with seed-tts-1.1',
+      ),
+      (
+        TTSBigmodelResourceType.seed_tts_1_0_concurr,
+        TTSBigmodelModelType.seed_tts_2_0_expressive,
+        'seed-tts-1.0-concurr is not compatible with seed-tts-2.0-expressive',
+      ),
+      (
+        TTSBigmodelResourceType.voice_clone_1_0_concurr,
+        TTSBigmodelModelType.seed_tts_2_0_standard,
+        'seed-icl-1.0-concurr is not compatible with seed-tts-2.0-standard',
+      ),
+    ],
+  )
+  def test_resource_model_mapping_rejects_invalid_pairs(
+    self, resource, model, message
+  ):
+    """Invalid 1.0/2.0 resource-model combinations should fail validation."""
+    with pytest.raises(ValueError) as exc:
+      validate_tts_resource_model_mapping(resource, model)
+    assert exc.value.args == (
+      f'Invalid TTS resource_id/model mapping: {message}',
+    )
 
   def test_extra_param_parses_json_and_validates_markdown_dependency(self):
     """RequestConfig extra_param should accept JSON strings and validate flags."""
@@ -220,9 +335,8 @@ class TestTTSReqParamsSchema:
         ]
       )
 
-  def test_audio_format_list_and_additions_validation(self):
-    """Audio format and additions validators should cover documented branches."""
-    assert TTSAudioFormat.list() == ['wav', 'pcm', 'mp3', 'ogg_opus']
+  def test_additions_rejects_latex_without_markdown_filter(self):
+    """LaTeX normalization must not bypass the required markdown setting."""
     with pytest.raises(ValueError, match='enable_latex_tn requires'):
       TTSReqParams.Additions(
         disable_markdown_filter=False,

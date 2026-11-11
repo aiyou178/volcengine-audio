@@ -4,6 +4,7 @@ import gzip
 import struct
 
 import orjson
+import pytest
 
 from volcengine_audio import (
   AsrFullServerResponseV2,
@@ -34,13 +35,36 @@ class TestVolcengineAsrRequestV3Serialization:
   JSON strings, not as nested dicts.
   """
 
-  def test_event_receive_includes_waiting_next_packet_timeout(self):
-    """Protocol enum should include the STT waiting-packet timeout code."""
-    assert EventReceive.WAITING_NEXT_PACKET_TIMEOUT.value == 45000081
-
-  def test_event_receive_includes_resource_not_granted(self):
-    """Protocol enum should include the STT resource permission code."""
-    assert EventReceive.REQUESTED_RESOURCE_NOT_GRANTED.value == 45000030
+  @pytest.mark.parametrize(
+    ('code', 'event', 'message'),
+    [
+      (
+        45000081,
+        EventReceive.WAITING_NEXT_PACKET_TIMEOUT,
+        'Waiting for the next packet timed out',
+      ),
+      (
+        45000030,
+        EventReceive.REQUESTED_RESOURCE_NOT_GRANTED,
+        'Requested resource is not granted',
+      ),
+    ],
+  )
+  def test_server_error_frames_preserve_provider_code_and_message(
+    self, code, event, message
+  ):
+    encoded = orjson.dumps({'message': message})
+    frame = (
+      b'\x11\xf0\x10\x00' + struct.pack('>II', code, len(encoded)) + encoded
+    )
+    result = VolcengineAsrFunctionsV3.parse_response(frame)
+    assert result == {
+      'is_last_package': False,
+      'code': code,
+      'message': {'message': message},
+      'size': len(encoded),
+    }
+    assert EventReceive(result['code']) is event
 
   def test_corpus_without_context_serializes_as_dict(self):
     """Test that Corpus without context is serialized as a dict."""
@@ -305,11 +329,56 @@ class TestVolcengineAsrRequestV3Serialization:
       },
     }
 
-  def test_language_enum_includes_new_doc_locales(self):
-    """Latest non-streaming STT locales should be available."""
-    assert STTBigmodelNoStreamLanguage.it_IT.value == 'it-IT'
-    assert STTBigmodelNoStreamLanguage.ru_RU.value == 'ru-RU'
-    assert STTBigmodelNoStreamLanguage.yue_CN.value == 'yue-CN'
+  @pytest.mark.parametrize('compression', [False, True])
+  @pytest.mark.parametrize(
+    ('language', 'wire_language'),
+    [
+      (STTBigmodelNoStreamLanguage.it_IT, 'it-IT'),
+      (STTBigmodelNoStreamLanguage.ru_RU, 'ru-RU'),
+      (STTBigmodelNoStreamLanguage.yue_CN, 'yue-CN'),
+      ('', ''),
+    ],
+  )
+  def test_nonstream_locales_survive_model_serialization_and_binary_framing(
+    self, language, wire_language, compression
+  ):
+    """Snapshot1354869: explicit and automatic locale selection on the wire."""
+    request = VolcengineAsrRequestV3(
+      user=VolcengineAsrRequestV3.User(uid='locale-test'),
+      audio=VolcengineAsrRequestV3.Audio(
+        format=STTAudioFormatV3.pcm,
+        codec=AudioCodec.raw,
+        rate=16000,
+        bits=16,
+        channel=1,
+        language=language,
+      ),
+      request=VolcengineAsrRequestV3.Request(
+        model_name='bigmodel', enable_nonstream=False
+      ),
+    )
+    expected = {
+      'user': {'uid': 'locale-test'},
+      'audio': {
+        'format': 'pcm',
+        'codec': 'raw',
+        'rate': 16000,
+        'bits': 16,
+        'channel': 1,
+        'language': wire_language,
+      },
+      'request': {'model_name': 'bigmodel', 'enable_nonstream': False},
+    }
+    body = request.model_dump(mode='json', exclude_unset=True)
+    assert body == expected
+    frame = VolcengineAsrFunctionsV3.generate_asr_full_client_request(
+      7, body, compression=compression
+    )
+    assert frame[:4] == (
+      b'\x11\x11\x11\x00' if compression else b'\x11\x11\x10\x00'
+    )
+    assert struct.unpack('>iI', frame[4:12]) == (7, len(frame) - 12)
+    assert VolcengineAsrFunctionsV3.parse_request(frame) == expected
 
   def test_enable_nostream_input_alias_maps_to_enable_nonstream(self):
     """Legacy enable_nostream input should map to enable_nonstream output."""
