@@ -4,17 +4,21 @@ This module contains request/response models and helper functions for Volcengine
 TTS (Text-to-Speech) services, including bidirectional streaming TTS.
 """
 
+import base64
 import gzip
 import logging
 import struct
 from enum import StrEnum
-from typing import Literal, TypedDict
+from typing import Annotated, Any, Literal, TypedDict
+from urllib.parse import quote
 
 import orjson
 from pydantic import (
   AliasChoices,
   BaseModel,
+  ConfigDict,
   Field,
+  TypeAdapter,
   model_serializer,
   model_validator,
 )
@@ -27,6 +31,8 @@ from .protocol import (
   MessageType,
   ProtocolVersion,
   SerializationMethod,
+  TTS3FinalReason,
+  TTS3_HOST,
 )
 
 
@@ -696,3 +702,219 @@ class VolcengineTTSFunctions:
       text_words: int
 
     usage: Usage | None = None
+
+
+class TTS3OutputFormat(BaseModel):
+  """TTS 3.0 codecs and their documented rate/bit-rate combinations."""
+
+  format: Literal['mp3', 'pcm', 'ogg_opus'] = 'mp3'
+  sample_rate: (
+    Literal[8000, 16000, 22050, 24000, 32000, 44100, 48000] | None
+  ) = None
+  bit_rate: Literal[64000, 160000] | None = None
+
+  @model_validator(mode='after')
+  def validate_format(self):
+    if self.format == 'ogg_opus' and self.sample_rate not in (None, 48000):
+      raise ValueError('TTS 3.0 ogg_opus requires a 48000 Hz sample rate')
+    if self.format == 'pcm' and self.bit_rate is not None:
+      raise ValueError('TTS 3.0 pcm must omit bit_rate')
+    if (
+      self.format == 'mp3'
+      and self.sample_rate == 8000
+      and self.bit_rate not in (None, 64000)
+    ):
+      raise ValueError('TTS 3.0 8000 Hz mp3 requires a 64000 bps bit rate')
+    return self
+
+
+class TTS3VoiceSettings(BaseModel):
+  """Expression controls; voice and language identifiers remain open strings."""
+
+  speed: float = Field(1.0, ge=0.5, le=2.0)
+  volume: float = Field(1.0, ge=0.5, le=2.0)
+  pitch: int = Field(0, ge=-12, le=12)
+  instructions: list[str] = Field(default_factory=list)
+  similarity_boost: bool = False
+  dialect_boost: bool = False
+
+
+class TTS3PronunciationDictionary(BaseModel):
+  """Pronunciation overrides or text replacements using source/target rules."""
+
+  tone: list[str] = Field(default_factory=list)
+
+
+class TTS3Watermark(BaseModel):
+  """Explicit audio watermark and optional implicit provenance metadata."""
+
+  class AIGCMetadata(BaseModel):
+    enable: bool = False
+    content_producer: str = ''
+    produce_id: str = ''
+    content_propagator: str = ''
+    propagate_id: str = ''
+
+  aigc_watermark: bool = False
+  aigc_metadata: AIGCMetadata | None = None
+
+
+class TTS3Config(BaseModel):
+  """Shared HTTP request and WebSocket init settings from the TTS 3.0 APIs."""
+
+  model_id: str = 'doubao-seed-tts-3.0'
+  language_code: str = 'auto'
+  output_format: TTS3OutputFormat | None = None
+  voice_settings: TTS3VoiceSettings | None = None
+  enable_subtitle: bool = False
+  pronunciation_dictionary: TTS3PronunciationDictionary | None = None
+  session_id: str | None = None
+  watermark: TTS3Watermark | None = None
+  text_normalization: bool = True
+  enable_markdown_filter: bool = False
+
+
+class TTS3HTTPRequest(TTS3Config):
+  """One complete text or SSML input for HTTP streaming synthesis."""
+
+  text: str | None = Field(None, min_length=1, max_length=10000)
+  ssml: str | None = Field(None, min_length=1)
+  silence_duration: float = Field(0, ge=0, le=30000)
+
+  @model_validator(mode='after')
+  def validate_input(self):
+    if (self.text is None) == (self.ssml is None):
+      raise ValueError('TTS 3.0 requires exactly one of text or ssml')
+    return self
+
+
+class TTS3InitRequest(TTS3Config):
+  """First WebSocket text frame, followed by the server's ready event."""
+
+  event: Literal['init'] = 'init'
+
+
+class TTS3TextRequest(BaseModel):
+  """Incremental WebSocket input uses content, not the HTTP text field."""
+
+  event: Literal['text'] = 'text'
+  content: str = Field(min_length=1)
+
+
+class TTS3ControlRequest(BaseModel):
+  """Submit a batch, interrupt output, or close the input stream."""
+
+  event: Literal['flush', 'interrupt', 'close']
+
+
+TTS3Request = Annotated[
+  TTS3InitRequest | TTS3TextRequest | TTS3ControlRequest,
+  Field(discriminator='event'),
+]
+_tts3_request_adapter = TypeAdapter(TTS3Request)
+
+
+class TTS3Error(BaseModel):
+  """Error payload shared by HTTP error bodies and WebSocket error events."""
+
+  type: str
+  code: str
+  message: str
+  param: str | None = None
+  request_id: str
+
+
+class TTS3Word(BaseModel):
+  """A word's audio alignment in seconds; wire keys use camelCase."""
+
+  model_config = ConfigDict(populate_by_name=True)
+
+  word: str
+  start_time: float = Field(alias='startTime')
+  end_time: float = Field(alias='endTime')
+
+
+class TTS3Event(BaseModel):
+  """One HTTP JSONL line or WebSocket JSON text frame.
+
+  Phonemes have no documented element schema. Unknown event names and final
+  reasons remain strings so consumers can handle provider additions.
+  """
+
+  event: str
+  session_id: str | None = None
+  audio: str | None = None
+  text: str | None = None
+  words: list[TTS3Word] = Field(default_factory=list)
+  phonemes: list[Any] = Field(default_factory=list)
+  is_final: bool | None = None
+  reason: str | None = None
+  error: TTS3Error | None = None
+
+  @property
+  def audio_bytes(self) -> bytes:
+    """Decode an audio event only when the consumer needs its bytes."""
+    return base64.b64decode(self.audio or '', validate=True)
+
+  @property
+  def is_session_closed(self) -> bool:
+    """A flushed batch may still be followed by audio and alignment events."""
+    return (
+      self.event == 'final'
+      and self.is_final is True
+      and self.reason == TTS3FinalReason.closed
+    )
+
+
+def tts3_http_url(voice_id: str) -> str:
+  """Encode an account-owned voice ID as one HTTPS URL path segment."""
+  if not voice_id:
+    raise ValueError('voice_id cannot be empty')
+  return (
+    f'https://{TTS3_HOST}/api/v3/text-to-speech/'
+    f'{quote(voice_id, safe="")}/streaming'
+  )
+
+
+def tts3_websocket_url(voice_id: str) -> str:
+  """Encode an account-owned voice ID as one WSS URL path segment."""
+  if not voice_id:
+    raise ValueError('voice_id cannot be empty')
+  return (
+    f'wss://{TTS3_HOST}/api/v3/text-to-speech/'
+    f'{quote(voice_id, safe="")}/streaming-input'
+  )
+
+
+def encode_tts3_http_request(
+  request: dict[str, Any] | TTS3HTTPRequest,
+) -> bytes:
+  """Encode a validated HTTP JSON body without injecting default options."""
+  body = TTS3HTTPRequest.model_validate(request)
+  return orjson.dumps(
+    body.model_dump(mode='json', exclude_unset=True, exclude_none=True)
+  )
+
+
+def encode_tts3_request(
+  event: dict[str, Any]
+  | TTS3InitRequest
+  | TTS3TextRequest
+  | TTS3ControlRequest,
+) -> str:
+  """Validate and encode one TTS 3.0 WebSocket JSON text frame."""
+  request = _tts3_request_adapter.validate_python(event)
+  payload = request.model_dump(
+    mode='json', exclude_unset=True, exclude_none=True
+  )
+  payload['event'] = request.event
+  return orjson.dumps(payload).decode()
+
+
+def parse_tts3_event(data: str | bytes | bytearray) -> TTS3Event:
+  """Parse one complete JSONL line or one WebSocket text message.
+
+  Split HTTP byte chunks into complete lines before calling this helper.
+  Transport buffering, authentication and stream cleanup belong to the caller.
+  """
+  return TTS3Event.model_validate_json(data)

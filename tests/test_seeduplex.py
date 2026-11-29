@@ -14,6 +14,8 @@ from volcengine_audio import (
   SeeduplexEvent,
   SeeduplexExtension,
   SeeduplexFunctionCall,
+  SeeduplexPostProcess,
+  SeeduplexPronunciationDictionary,
   SeeduplexRequest,
   SeeduplexServerEventType,
   encode_seeduplex_request,
@@ -189,6 +191,10 @@ def test_all_native_extension_fields_round_trip():
           'content_propagator': 'test',
           'propagate_id': '2',
         },
+        'pronunciation_dict': {
+          'tone': ['北京/(bei3)(jing1)', 'omg/oh my god'],
+        },
+        'post_process': {'pitch': -12},
       }
     },
   }
@@ -200,6 +206,59 @@ def test_all_native_extension_fields_round_trip():
     'extension': extension,
   }
   assert json.loads(encode_seeduplex_request(payload)) == payload
+
+
+@pytest.mark.parametrize('event_type', ['session.create', 'session.update'])
+@pytest.mark.parametrize('pitch', [-12, 0, 12])
+def test_native_pronunciation_and_pitch_reach_complete_request(
+  event_type, pitch
+):
+  """Preserve new TTS fields through the same encoder used by consumers."""
+  payload = {
+    'type': event_type,
+    'session': {'model': '1.2.6.1'},
+    'extension': {
+      'tts': {
+        'extra': {
+          'pronunciation_dict': {
+            'tone': ['北京/(bei3)(jing1)', 'omg/oh my god'],
+          },
+          'post_process': {'pitch': pitch},
+        }
+      }
+    },
+  }
+  assert json.loads(encode_seeduplex_request(payload)) == payload
+
+
+@pytest.mark.parametrize(
+  'rules',
+  [
+    ['/missing'],
+    ['too-long-source/target'],
+    ['two words/target'],
+    ['missing-separator'],
+    ['word/first', 'word/second'],
+    [f'{i}/word' for i in range(5001)],
+  ],
+)
+def test_native_pronunciation_rejects_documented_invalid_rules(rules):
+  with pytest.raises(ValidationError):
+    SeeduplexPronunciationDictionary(tone=rules)
+
+
+def test_native_pronunciation_limits_and_pitch_bounds():
+  rules = [f'{i}/word' for i in range(5000)]
+  payload = {
+    'type': 'session.update',
+    'session': {},
+    'extension': {'tts': {'extra': {'pronunciation_dict': {'tone': rules}}}},
+  }
+  assert json.loads(encode_seeduplex_request(payload)) == payload
+  assert SeeduplexPronunciationDictionary(tone=['123456789/replacement'])
+  for pitch in (-13, 13):
+    with pytest.raises(ValidationError):
+      SeeduplexPostProcess(pitch=pitch)
 
 
 def test_response_fields_unknown_events_and_unspecified_usage():

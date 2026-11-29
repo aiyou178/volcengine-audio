@@ -10,6 +10,9 @@ from enum import Enum, IntEnum
 HOST = 'openspeech.bytedance.com'
 """Volcengine audio service host"""
 
+TTS3_HOST = 'voice.cn-beijing.volces.com'
+"""Host for the TTS 3.0 JSON APIs, distinct from legacy binary services."""
+
 SEEDUPLEX_URL = f'wss://{HOST}/api/v3/duplex/realtime/dialogue'
 SEEDUPLEX_DEFAULT_VOICE = 'zh_female_vv_jupiter_bigtts'
 
@@ -39,6 +42,23 @@ class SeeduplexServerEventType(str, Enum):
   done = 'response.done'
   canceled = 'response.canceled'
   error = 'error'
+
+
+class TTS3ServerEventType(str, Enum):
+  """Server events shared by TTS 3.0 HTTP JSONL and WebSocket text frames."""
+
+  ready = 'ready'
+  audio = 'audio'
+  alignment = 'alignment'
+  final = 'final'
+  error = 'error'
+
+
+class TTS3FinalReason(str, Enum):
+  """A flushed batch does not close the synthesis session."""
+
+  flushed = 'TTS_STREAM_FINAL_REASON_FLUSHED'
+  closed = 'TTS_STREAM_FINAL_REASON_CLOSED'
 
 
 class ProtocolVersion(Enum):

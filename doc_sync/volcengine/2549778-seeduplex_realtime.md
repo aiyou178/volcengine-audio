@@ -76,7 +76,7 @@ rate`int`
 
 
 注意
-- 为保证模型达到最佳效果，请按照[接入必读](https://docs.volcengine.com/docs/DoubaoVoice/access-mustread?lang=zh)中的音频约束规范输入音频；人声过轻或背景噪声过大均可能导致效果下降
+- 为保证模型达到最佳效果，请按照[接入必读](https://docs.volcengine.com/docs/doubao-voice/access-must-read?lang=zh)中的音频约束规范输入音频；人声过轻或背景噪声过大均可能导致效果下降
 - 音频分片建议以20 ms 为单位（16k /int16 格式下每包 640 字节），并严格按照实时音频流的节奏发送，发送速率偏离实际节奏（过快或过慢）都将触发服务端错误
 - 模型依赖上行音频流保活。客户端关闭麦克风后若不再发送音频帧，须主动发送静音事件`input_audio_mute.commit`，恢复麦克风时发送取消静音事件`input_audio_unmute.commit`，否则服务端会因持续收不到音频输入触发超时，导致模型无响应
 
@@ -105,7 +105,7 @@ rate`int`
 
 
 voice `string`
-指定音色ID，目前支持音色详见：[音色列表](https://docs.volcengine.com/docs/6561/1257544?lang=zh)，同时也支持复刻音色
+指定音色ID，目前支持音色详见：[S2S-全双工音色列表](https://docs.volcengine.com/docs/6561/1257544?lang=zh)，同时也支持复刻音色
 
 
 
@@ -288,17 +288,12 @@ volc_websearch_api_key`string`
 enable_music`bool`
 开启唱歌能力，默认为`false`，开启后，系统将从曲库检索唱歌数据并传入模型，以提升模型唱歌表现
 说明
-当前仅官方主推的 4 个音色（Vivi 2.0、小何 2.0、云舟 2.0、小天 2.0）可保证较好的歌唱合成效果
+唱歌能力仅对[S2S 全双工音色列表](https://docs.volcengine.com/docs/doubao-voice/tone-list-3?lang=zh#e7951cad)内的音色开放，列表之外的音色均不支持。其中，目前仅官方主推的 4 个音色（Vivi 2.0、小何 2.0、云舟 2.0、小天 2.0）可保证较好的歌唱合成效果
 
 
 
 enable_loudness_norm`bool`
 开启输出音频响度均衡能力，默认为`false`
-
-
-
-enable_user_query_exit`bool`
-开启退出意图识别能力，默认为`false`，开启后，服务端将在`response.output_audio.done`事件中携带退出意图信号，供客户端执行退出操作
 
 
 
@@ -352,6 +347,47 @@ content_propagator`string`
 
 propagate_id`string`
 指定内容传播编号
+
+
+
+
+
+pronunciation_dict`object`
+配置发音词典，修正指定文本的发音
+
+tone`object`
+配置发音规则数组，支持发音修正与文本转写两类规则
+- 发音修正：`原词/(拼音音节)`，用于指定词汇的具体发音
+- 文本转写：`原词/目标文本`，用于将原词替换为目标文本后再合成
+示例：
+
+
+```
+{
+  "pronunciation_dict": {
+    "tone": [
+      "北京/(bei3)(jing1)",
+      "omg/oh my god"
+    ]
+  }
+}
+```
+
+
+说明
+- `tone `中每条规则采用` 原词/修正内容 `格式，以`/`分隔。服务端按文本从左到右进行贪心最长匹配，存在多个可匹配词条时，优先匹配更长的原词
+- 最多支持配置 5000 个词条；每个原词长度不超过 9 个字符，不能为空、不能包含空格、不可重复
+
+
+
+
+
+post_process `object`
+后处理相关配置
+
+pitch `int`
+指定音调，默认值为0，默认不调整音调，取值范围：[-12,12]
+取值越大，音调越高（声音越尖锐、越明亮）；取值越小，音调越低（声音越低沉，越厚重）
 
 
 
@@ -659,7 +695,7 @@ type `string`
 | FC | response.function_call_arguments.done | FC函数调用参数生成完成。<br>- 下行 `items `每个函数调用项均带有唯一的`call_id`、函数名`name` 与生成好的参数 `arguments`（JSON 字符串）。<br>- 客户端执行本地函数后，须通过 `conversation.item.create（role=tool）`回传结果，并在回传项中携带相同的 call_id；<br>- 服务端依据`call_id`将函数输出与对应调用配对，模型再继续生成回复 |
 | Usage | response.done | 一轮交互结束，返回本次用量统计 |
 |  | response.canceled | 客户端打断请求`response.cancel`的确认（ack） |
-| Error | error | 错误事件，错误表详见：[接入必读-错误码说明](https://www.volcengine.com/docs/6561/2549732?AuditDocumentID=397063&lang=zh#llUZxXnt) |
+| Error | error | 错误事件，错误表详见：[接入必读-错误码说明](https://docs.volcengine.com/docs/doubao-voice/access-must-read?lang=zh) |
 
 
 
@@ -831,8 +867,7 @@ type `string`
   "event_id": "event_5152",
   "type": "response.output_audio.done",
   "question_id": "question_001",
-  "response_id": "resp_001",
-  "status_code": "20000002"
+  "response_id": "resp_001"
 }
 ```
 
@@ -879,8 +914,7 @@ type `string`
   "event_id": "event_5152",
   "type": "response.output_audio.done",
   "question_id": "question_001",
-  "response_id": "resp_001",
-  "status_code": "20000002"
+  "response_id": "resp_001"
 }
 ```
 

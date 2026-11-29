@@ -186,6 +186,62 @@ def test_invalid_or_unvisited_zones_fail_closed(sync, zones):
     sync['_render_rich_text'](zones)
 
 
+def test_nested_language_examples_keep_code_and_language(sync):
+  """The TTS 3.0 editor nests Python, Bash and JSONL inside example tabs."""
+  samples = {
+    'config': {'inputName': 'Request', 'outputName': 'Response'},
+    'data': [
+      {
+        'title': 'Streaming',
+        'children': [
+          {
+            'title': 'Python',
+            'inputLanguage': 'Python',
+            'inputCode': 'print("你好")\nprint("done")',
+            'outputLanguage': '',
+            'outputCode': '{"event":"ready"}\n{"event":"final"}',
+          },
+          {
+            'title': 'cURL',
+            'inputLanguage': 'Bash',
+            'inputCode': "curl 'https://example.test/streaming'",
+          },
+        ],
+      }
+    ],
+  }
+  result = sync['_render_api_samples'](samples)
+  assert result == (
+    '\n### Streaming\n'
+    '\n#### Python\n'
+    '\nRequest\n'
+    '\n```python\nprint("你好")\nprint("done")\n```\n'
+    '\nResponse\n'
+    '\n```json\n{"event":"ready"}\n{"event":"final"}\n```\n'
+    '\n#### cURL\n'
+    '\nRequest\n'
+    "\n```bash\ncurl 'https://example.test/streaming'\n```\n"
+  )
+
+
+def test_named_links_resolve_to_ids_and_unknown_sources_remain_visible(sync):
+  content = (
+    '[voices](https://docs.volcengine.com/docs/doubao-voice/voice-list-3-0-1)\n'
+    '[languages](https://docs.volcengine.com/docs/doubao-voice/'
+    'seed-tts-3-0-language-support?lang=zh#dialects)\n'
+    '[legacy](https://www.volcengine.com/docs/6561/1257544?lang=zh)\n'
+    '[future](https://docs.volcengine.com/docs/doubao-voice/future-api)\n'
+  )
+  assert sync['_linked_volcengine_doc_ids'](content) == [
+    '1257544',
+    '2850787',
+    '2851033',
+  ]
+  assert sync['_untracked_linked_source_urls'](content) == [
+    'https://docs.volcengine.com/docs/doubao-voice/future-api'
+  ]
+
+
 @pytest.mark.parametrize('fail_fetch', [True, False])
 def test_failed_refresh_preserves_previous_snapshots(
   sync, monkeypatch, tmp_path, fail_fetch
@@ -217,6 +273,14 @@ def test_failed_refresh_preserves_previous_snapshots(
     '1598757',
     '1354869',
     '1257544',
+    '2850776',
+    '2850788',
+    '2850789',
+    '2851033',
+    '2850787',
+    '2850790',
+    '2499930',
+    '2841631',
   ]
   payloads = [
     {
@@ -329,12 +393,23 @@ def test_snapshot_manifest_hashes_and_native_sources():
   manifest = json.loads(
     (ROOT / 'doc_sync/volcengine/manifest.json').read_text()
   )
-  assert {'2549778', '2549732'} <= {
-    doc['document_id'] for doc in manifest['docs']
-  }
+  assert {
+    '2549778',
+    '2549732',
+    '2850776',
+    '2850788',
+    '2850789',
+    '2851033',
+    '2850787',
+    '2850790',
+    '2499930',
+    '2841631',
+  } <= {doc['document_id'] for doc in manifest['docs']}
   for doc in manifest['docs']:
     content = (ROOT / doc['file']).read_text().removesuffix('\n')
     assert hashlib.sha256(content.encode()).hexdigest() == doc['content_sha256']
     assert not content.startswith('{"version"'), (
       'Track rendered Content, not editor JSON'
     )
+    assert doc['document_code']
+    assert isinstance(doc['untracked_linked_source_urls'], list)

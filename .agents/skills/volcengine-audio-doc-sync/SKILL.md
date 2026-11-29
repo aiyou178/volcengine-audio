@@ -32,10 +32,17 @@ marketing pages without SDK relevance. Verify a page is no longer a behavior
 source before removing it. Flag SDK-critical non-Volcengine links if they need a
 separate fetch mechanism.
 
+Keep nested API-example language tabs and their actual code languages. Resolve
+named `doubao-voice` links through each source's `document_code`, retaining
+unresolved named URLs in the manifest alongside untracked numeric IDs.
+
 ## Reconciliation map
 
 - `stt.py`: language/audio fields, context, auth guidance, response/error events.
 - `tts.py`: resource/model IDs, additions, subtitle/timestamp payloads.
+- TTS 3.0 in `tts.py`: separate HTTP/JSONL and WebSocket/JSON schemas and
+  helpers, URL paths, output-format compatibility and batch/session end reasons.
+  TTS 3.0 is not the legacy binary V3 resource/model protocol.
 - `realtime.py`: session extras, control/context events and acknowledgements.
 - `protocol.py`: shared IDs, serialization, compression, framing.
 - `__init__.py`: new or changed public exports.

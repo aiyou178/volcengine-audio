@@ -370,12 +370,40 @@ class SeeduplexSession(BaseModel):
   tools: list[SeeduplexTool] = Field(default_factory=list)
 
 
+class SeeduplexPronunciationDictionary(BaseModel):
+  """Native pronunciation rules and their documented source-word limits."""
+
+  tone: list[str] = Field(default_factory=list, max_length=5000)
+
+  @model_validator(mode='after')
+  def validate_rules(self):
+    words: set[str] = set()
+    for rule in self.tone:
+      word, separator, _ = rule.partition('/')
+      if not separator or not 1 <= len(word) <= 9:
+        raise ValueError('Pronunciation rules require a 1–9 character word/')
+      if any(char.isspace() for char in word):
+        raise ValueError('Pronunciation source words cannot contain whitespace')
+      if word in words:
+        raise ValueError('Pronunciation source words must be unique')
+      words.add(word)
+    return self
+
+
+class SeeduplexPostProcess(BaseModel):
+  """Native output post-processing configuration."""
+
+  pitch: int = Field(0, ge=-12, le=12)
+
+
 class SeeduplexExtension(BaseModel):
   """StartSession-compatible extensions, as specified by the native guide."""
 
   class TTS(RealtimeDialogueConfig.TTSConfig):
     class Extra(RealtimeDialogueConfig.TTSConfig.Extra):
       max_length_to_filter_parenthesis: int = Field(0, ge=0)
+      pronunciation_dict: SeeduplexPronunciationDictionary | None = None
+      post_process: SeeduplexPostProcess | None = None
 
     extra: Extra | None = None
 

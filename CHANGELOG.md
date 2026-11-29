@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased — 2026-11-29
+
+- Refresh 16 official documentation sources, adding TTS 3.0 API, voice,
+  language, error, model and inline-tag references.
+- Preserve Seeduplex pronunciation dictionaries and output pitch in encoded
+  session requests, validating the documented native limits.
+- Add TTS 3.0 HTTP request and WebSocket init/text/control schemas, shared
+  options, JSON encoding, URL helpers and response/error/alignment models.
+- Distinguish flushed batches from closed sessions and preserve camelCase
+  word-timing wire keys. Existing binary V3 APIs and resource IDs remain intact.
+- Keep nested language-tab examples in documentation snapshots and resolve
+  current named links to document IDs, recording unresolved sources.
+- Retain historical native exit-intent fields for compatibility; the current
+  Seeduplex API no longer documents that option or its audio-done exit signal.
+
 ## 0.3.0 — 2026-10-26
 
 - Refresh all eight upstream documentation snapshots as of 2026-10-26,

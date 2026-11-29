@@ -31,6 +31,10 @@ submodule changes distinct from parent-repository changes.
 - Realtime TTS sentence events have their own response models with
   `question_id` and `reply_id`; do not reuse standalone TTS V3 event models.
   Keep speaker fields open strings rather than freezing the voice catalog.
+- TTS 3.0 uses JSONL/JSON events on `voice.cn-beijing.volces.com`. The legacy
+  binary V3 API is a different protocol; do not add 3.0 model IDs to its
+  resource/model compatibility mapping. Keep HTTP line buffering and socket
+  ownership with consumers, and distinguish flushed batches from closed sessions.
 
 ```bash
 uv sync --frozen --extra dev

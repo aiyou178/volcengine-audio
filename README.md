@@ -7,38 +7,46 @@ Python SDK for Volcengine (ByteDance) Audio Services, providing comprehensive su
 ## Features
 
 - **Speech-to-Text (STT)**: Convert audio to text using Volcengine's ASR services (V2 and V3 APIs)
-- **Text-to-Speech (TTS)**: Synthesize natural-sounding speech from text with various voice types
+- **Text-to-Speech (TTS)**: Legacy TTS and TTS 3.0 HTTP JSONL/WebSocket JSON schemas
 - **Realtime Dialogue**: Legacy binary S2S and native Seeduplex JSON models
 - **Protocol Support**: Low-level protocol utilities for custom implementations
 - **Type Safety**: Pydantic models for documented request and response fields
 
 ## Documentation
 
-Documentation checked: `2026-10-26`.
+Documentation checked: `2026-11-29`.
 
-The latest sync adds native Seeduplex `pcm_s16le` output, corrects `pcm` output
-to 32-bit PCM, and uses `web` as the legacy realtime search default. Native
-instructions, internal prompts, conversation history and function-call results
-share a 64K-token context limit. The voice snapshot includes current multilingual
-voices; TTS language detection is available through
-`TTSReqParams.Additions.enable_language_detector`.
+The latest sync covers 16 official sources, including TTS 3.0 HTTP streaming,
+WebSocket streaming, voices, languages, errors, model compatibility and inline
+tags. Native Seeduplex now preserves `extension.tts.extra.pronunciation_dict`
+and `post_process.pitch`. Its input guide also specifies speech/noise levels.
 
-Version 0.3.0 includes native Seeduplex session, audio, speech, context and tool-call
-schemas. See the [release notes](CHANGELOG.md) and
-[schema coverage](doc/seeduplex-schema-audit.md) for details and documented
-protocol ambiguities. Authentication, WebSocket transport and tool execution
-remain the caller's responsibility.
+TTS 3.0 uses `voice.cn-beijing.volces.com`, `X-Api-Key` authentication and JSON
+events. It is distinct from the legacy binary **V3 API** and its resource IDs.
+See the [release notes](CHANGELOG.md),
+[Seeduplex coverage](doc/seeduplex-schema-audit.md) and
+[TTS 3.0 coverage](doc/tts3-schema-audit.md). The SDK supplies schemas, validated
+encoding and event parsing; authentication, transport, pacing and cleanup remain
+the caller's responsibility.
 
 ### Current Tracked Sources
 
-- Native Seeduplex API: `2026-10-24T04:52:02Z` - <https://www.volcengine.com/docs/6561/2549778?lang=zh>
-- Native Seeduplex integration guide: `2026-10-20T12:04:54Z` - <https://www.volcengine.com/docs/6561/2549732?lang=zh>
+- Native Seeduplex API: `2026-11-12T04:45:23Z` - <https://www.volcengine.com/docs/6561/2549778?lang=zh>
+- Native Seeduplex integration guide: `2026-10-26T02:29:18Z` - <https://www.volcengine.com/docs/6561/2549732?lang=zh>
 - Realtime dialogue: `2026-09-28T06:55:02Z` - <https://www.volcengine.com/docs/6561/1594356?lang=zh>
 - TTS WebSocket bidirectional V3: `2026-05-25T08:51:30Z` - <https://www.volcengine.com/docs/6561/1329505?lang=zh>
 - TTS WebSocket unidirectional V3: `2026-05-25T08:49:18Z` - <https://www.volcengine.com/docs/6561/1719100?lang=zh>
 - TTS HTTP Chunked/SSE V3: `2026-05-25T09:03:36Z` - <https://www.volcengine.com/docs/6561/1598757?lang=zh>
 - STT streaming bigmodel: `2026-08-06T09:40:25Z` - <https://www.volcengine.com/docs/6561/1354869?lang=zh>
-- TTS voice list: `2026-10-13T08:17:11Z` - <https://www.volcengine.com/docs/6561/1257544?lang=zh>
+- TTS 1.x/2.x voice list: `2026-11-06T05:54:41Z` - <https://www.volcengine.com/docs/6561/1257544?lang=zh>
+- TTS 3.0 overview: `2026-11-23T04:20:04Z` - <https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-intro?lang=zh>
+- TTS 3.0 HTTP streaming: `2026-11-27T07:45:43Z` - <https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-http-streaming?lang=zh>
+- TTS 3.0 WebSocket streaming: `2026-11-27T07:46:58Z` - <https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-websocket?lang=zh>
+- TTS 3.0 voice list: `2026-11-27T02:42:00Z` - <https://docs.volcengine.com/docs/doubao-voice/voice-list-3-0-1?lang=zh>
+- TTS 3.0 language support: `2026-11-23T04:11:29Z` - <https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-language-support?lang=zh>
+- TTS 3.0 errors: `2026-11-24T03:43:41Z` - <https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-errors?lang=zh>
+- TTS model compatibility: `2026-11-23T12:35:32Z` - <https://docs.volcengine.com/docs/doubao-voice/model-list?lang=zh>
+- TTS inline expression tags: `2026-11-23T07:17:55Z` - <https://docs.volcengine.com/docs/doubao-voice/audio-emotion-tag-inline-best-practices?lang=zh>
 
 ## Installation
 
@@ -90,6 +98,12 @@ request_frame = encode_seeduplex_request({
         },
         'tools': [],
     },
+    'extension': {
+        'tts': {'extra': {
+            'pronunciation_dict': {'tone': ['北京/(bei3)(jing1)']},
+            'post_process': {'pitch': 2},
+        }},
+    },
 })
 
 # Send request_frame as a WebSocket text frame and parse the server reply.
@@ -108,6 +122,48 @@ Aggregate every result in the received batch before returning it.
 
 For output, `pcm_s16le` selects 16-bit PCM, `pcm` selects 32-bit PCM, and
 `ogg_opus` selects Ogg Opus. All native output formats use 24 kHz.
+
+### TTS 3.0
+
+```python
+from volcengine_audio import (
+    encode_tts3_http_request,
+    encode_tts3_request,
+    parse_tts3_event,
+    tts3_http_url,
+    tts3_websocket_url,
+)
+
+voice_id = 'multi_female_tuanzi_v3_uranus_bigtts'
+http_url = tts3_http_url(voice_id)
+http_body = encode_tts3_http_request({
+    'text': '[happy]你好，欢迎来到北京。',
+    'language_code': 'zh',
+    'enable_subtitle': True,
+    'pronunciation_dictionary': {'tone': ['北京/(bei3)(jing1)']},
+    'voice_settings': {'pitch': 2},
+})
+
+websocket_url = tts3_websocket_url(voice_id)
+init_frame = encode_tts3_request({
+    'event': 'init',
+    'model_id': 'doubao-seed-tts-3.0',
+    'enable_subtitle': True,
+})
+text_frame = encode_tts3_request({'event': 'text', 'content': '你好。'})
+close_frame = encode_tts3_request({'event': 'close'})
+
+event = parse_tts3_event('{"event":"audio","audio":"AAEC"}')
+audio_bytes = event.audio_bytes
+```
+
+Send `X-Api-Key` in the HTTP/WebSocket headers; HTTP bodies use
+`Content-Type: application/json`. Wait for `ready` before sending WebSocket
+text. For HTTP, parse complete JSONL lines rather than arbitrary byte chunks.
+Use `flush` to submit a batch while keeping the session open. Continue receiving
+audio and alignment until `event.is_session_closed` is true; alignment can arrive
+after a flushed batch's `final` event. Use 3.0 voice IDs with these endpoints.
+See [TTS 3.0 coverage](doc/tts3-schema-audit.md) for request fields and boundaries.
 
 ### Speech-to-Text (STT)
 
@@ -305,6 +361,17 @@ Speech-to-Text (ASR) models and utilities.
 #### `volcengine_audio.tts`
 
 Text-to-Speech models and utilities.
+
+**TTS 3.0:**
+- `TTS3HTTPRequest`, `TTS3InitRequest`, `TTS3TextRequest`, `TTS3ControlRequest`,
+  `TTS3Request`: complete HTTP input and WebSocket events
+- `TTS3Config`, `TTS3OutputFormat`, `TTS3VoiceSettings`,
+  `TTS3PronunciationDictionary`, `TTS3Watermark`: synthesis options
+- `TTS3Event`, `TTS3Error`, `TTS3Word`: JSONL/WebSocket responses and timestamps
+- `encode_tts3_http_request()`, `encode_tts3_request()`, `parse_tts3_event()`:
+  validated wire encoding and parsing
+- `tts3_http_url()`, `tts3_websocket_url()`: encode a voice ID as one path segment
+- `TTS3_HOST`, `TTS3ServerEventType`, `TTS3FinalReason`: host and event constants
 
 **Request Models:**
 - `VolcengineTTSRequest`: Standard TTS request

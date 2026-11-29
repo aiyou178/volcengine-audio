@@ -1,36 +1,41 @@
 {
-  "synced_at": "2026-10-26T00:23:10.961367+00:00",
+  "synced_at": "2026-11-29T05:28:25.172671+00:00",
   "command": "python scripts/sync_volcengine_docs.py",
   "docs": [
     {
       "name": "seeduplex_realtime",
       "document_id": "2549778",
+      "document_code": "end-to-end-real-time-voice-full-duplex-version",
       "title": "端到端实时语音（Seeduplex）",
-      "updated_time": "2026-10-24T04:52:02Z",
+      "updated_time": "2026-11-12T04:45:23Z",
       "source_url": "https://www.volcengine.com/docs/6561/2549778?lang=zh",
       "api_url": "https://www.volcengine.com/api/doc/getDocDetail?LibraryID=6561&DocumentID=2549778&AuditDocumentID=&type=online",
       "file": "doc_sync/volcengine/2549778-seeduplex_realtime.md",
-      "content_sha256": "7c63889a411c35eed2a9a5b8a4e90aad0da1ad88f9b617306a94c0aa5039dc14",
+      "content_sha256": "fdcb3a942687acba89a144cdf1cb718cd666bb53cedcbc3fbf44b623d6ddac09",
       "linked_document_ids": [
         "1257544",
         "2534847",
         "2549732"
-      ]
+      ],
+      "untracked_linked_source_urls": []
     },
     {
       "name": "seeduplex_integration",
       "document_id": "2549732",
+      "document_code": "access-must-read",
       "title": "端到端实时语音",
-      "updated_time": "2026-10-20T12:04:54Z",
+      "updated_time": "2026-10-26T02:29:18Z",
       "source_url": "https://www.volcengine.com/docs/6561/2549732?lang=zh",
       "api_url": "https://www.volcengine.com/api/doc/getDocDetail?LibraryID=6561&DocumentID=2549732&AuditDocumentID=&type=online",
       "file": "doc_sync/volcengine/2549732-seeduplex_integration.md",
-      "content_sha256": "4f94dc9aacc3a51ba0288804ae5a1b43a59add7b1f474d441e2e929bd2ee4b75",
-      "linked_document_ids": []
+      "content_sha256": "1f2f1f2f3f1108ff6358335053de5cf4c2efbcc39494cb71527fbc417aae95f4",
+      "linked_document_ids": [],
+      "untracked_linked_source_urls": []
     },
     {
       "name": "realtime_dialogue",
       "document_id": "1594356",
+      "document_code": "end-to-endreal-time-speech-large-model-api-access-document",
       "title": "端到端实时语音大模型API接入文档",
       "updated_time": "2026-09-28T06:55:02Z",
       "source_url": "https://www.volcengine.com/docs/6561/1594356?lang=zh",
@@ -42,11 +47,13 @@
         "1594356",
         "196768",
         "2549778"
-      ]
+      ],
+      "untracked_linked_source_urls": []
     },
     {
       "name": "tts_websocket_bidirectional_v3",
       "document_id": "1329505",
+      "document_code": "websocket-bidirectional-streaming-v3",
       "title": "WebSocket 双向流式-V3",
       "updated_time": "2026-05-25T08:51:30Z",
       "source_url": "https://www.volcengine.com/docs/6561/1329505?lang=zh",
@@ -60,11 +67,13 @@
         "1719100",
         "196768",
         "2119699"
-      ]
+      ],
+      "untracked_linked_source_urls": []
     },
     {
       "name": "tts_websocket_unidirectional_v3",
       "document_id": "1719100",
+      "document_code": "websocket-unidirectional-streaming-v3",
       "title": "WebSocket 单向流式-V3",
       "updated_time": "2026-05-25T08:49:18Z",
       "source_url": "https://www.volcengine.com/docs/6561/1719100?lang=zh",
@@ -78,11 +87,13 @@
         "1719100",
         "196768",
         "2119699"
-      ]
+      ],
+      "untracked_linked_source_urls": []
     },
     {
       "name": "tts_http_chunked_sse_v3",
       "document_id": "1598757",
+      "document_code": "http-chunked-sse-unidirectional-streaming-v3",
       "title": "HTTP Chunked/SSE单向流式-V3",
       "updated_time": "2026-05-25T09:03:36Z",
       "source_url": "https://www.volcengine.com/docs/6561/1598757?lang=zh",
@@ -96,11 +107,13 @@
         "1719100",
         "196768",
         "2119699"
-      ]
+      ],
+      "untracked_linked_source_urls": []
     },
     {
       "name": "stt_streaming_bigmodel",
       "document_id": "1354869",
+      "document_code": "large-model-streaming-automatic-speech-recognition-api-1",
       "title": "大模型流式语音识别API",
       "updated_time": "2026-08-06T09:40:25Z",
       "source_url": "https://www.volcengine.com/docs/6561/1354869?lang=zh",
@@ -111,20 +124,155 @@
         "1206007",
         "155739",
         "196768"
-      ]
+      ],
+      "untracked_linked_source_urls": []
     },
     {
       "name": "tts_voice_list",
       "document_id": "1257544",
+      "document_code": "tone-list-3",
       "title": "音色列表",
-      "updated_time": "2026-10-13T08:17:11Z",
+      "updated_time": "2026-11-06T05:54:41Z",
       "source_url": "https://www.volcengine.com/docs/6561/1257544?lang=zh",
       "api_url": "https://www.volcengine.com/api/doc/getDocDetail?LibraryID=6561&DocumentID=1257544&AuditDocumentID=&type=online",
       "file": "doc_sync/volcengine/1257544-tts_voice_list.md",
-      "content_sha256": "eb3de698ccd6018114f4325d7070c300ab30529e2dc0869294f1818fbc45d518",
+      "content_sha256": "451f0e829fe210f7f085dc76cb0f6f751f0d23be6a5426a177bcbbaf310b3079",
       "linked_document_ids": [
         "1871062"
+      ],
+      "untracked_linked_source_urls": []
+    },
+    {
+      "name": "tts3_overview",
+      "document_id": "2850776",
+      "document_code": "seed-tts-3-0-intro",
+      "title": "概述",
+      "updated_time": "2026-11-23T04:20:04Z",
+      "source_url": "https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-intro?lang=zh",
+      "api_url": "https://www.volcengine.com/api/doc/getDocDetail?LibraryID=6561&DocumentID=2850776&AuditDocumentID=&type=online",
+      "file": "doc_sync/volcengine/2850776-tts3_overview.md",
+      "content_sha256": "b3f7521659b37fc657acd188a6e86a71ac0b3be629e2e1d3d3075b2c25898938",
+      "linked_document_ids": [
+        "2850787",
+        "2850788",
+        "2850789",
+        "2851033"
+      ],
+      "untracked_linked_source_urls": [
+        "https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-voice-cloning-register",
+        "https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-voice-design-api",
+        "https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-voice-query"
       ]
+    },
+    {
+      "name": "tts3_http_streaming",
+      "document_id": "2850788",
+      "document_code": "seed-tts-3-0-http-streaming",
+      "title": "单向流式语音合成（HTTP）",
+      "updated_time": "2026-11-27T07:45:43Z",
+      "source_url": "https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-http-streaming?lang=zh",
+      "api_url": "https://www.volcengine.com/api/doc/getDocDetail?LibraryID=6561&DocumentID=2850788&AuditDocumentID=&type=online",
+      "file": "doc_sync/volcengine/2850788-tts3_http_streaming.md",
+      "content_sha256": "15813473776cd6bd22d6a3a83df1190e1bd0a5de985c03ab80859ceb7ef5cf4b",
+      "linked_document_ids": [
+        "2841631",
+        "2850787",
+        "2850790",
+        "2851033"
+      ],
+      "untracked_linked_source_urls": []
+    },
+    {
+      "name": "tts3_websocket",
+      "document_id": "2850789",
+      "document_code": "seed-tts-3-0-websocket",
+      "title": "双向流式语音合成（WebSocket）",
+      "updated_time": "2026-11-27T07:46:58Z",
+      "source_url": "https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-websocket?lang=zh",
+      "api_url": "https://www.volcengine.com/api/doc/getDocDetail?LibraryID=6561&DocumentID=2850789&AuditDocumentID=&type=online",
+      "file": "doc_sync/volcengine/2850789-tts3_websocket.md",
+      "content_sha256": "5f4914a7b4bd1de3bf05ed7d91a3b7bc40af7ee9b7bf326e2ef48de35ab4e2da",
+      "linked_document_ids": [
+        "2841631",
+        "2850787",
+        "2850790",
+        "2851033"
+      ],
+      "untracked_linked_source_urls": []
+    },
+    {
+      "name": "tts3_voice_list",
+      "document_id": "2851033",
+      "document_code": "voice-list-3-0-1",
+      "title": "音色列表-TTS3.0",
+      "updated_time": "2026-11-27T02:42:00Z",
+      "source_url": "https://docs.volcengine.com/docs/doubao-voice/voice-list-3-0-1?lang=zh",
+      "api_url": "https://www.volcengine.com/api/doc/getDocDetail?LibraryID=6561&DocumentID=2851033&AuditDocumentID=&type=online",
+      "file": "doc_sync/volcengine/2851033-tts3_voice_list.md",
+      "content_sha256": "58788f2e8285b91db9ff8b5da841920864052b5b61104a8d37f08bc3cd2db7ba",
+      "linked_document_ids": [
+        "1257544"
+      ],
+      "untracked_linked_source_urls": []
+    },
+    {
+      "name": "tts3_language_support",
+      "document_id": "2850787",
+      "document_code": "seed-tts-3-0-language-support",
+      "title": "语种列表",
+      "updated_time": "2026-11-23T04:11:29Z",
+      "source_url": "https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-language-support?lang=zh",
+      "api_url": "https://www.volcengine.com/api/doc/getDocDetail?LibraryID=6561&DocumentID=2850787&AuditDocumentID=&type=online",
+      "file": "doc_sync/volcengine/2850787-tts3_language_support.md",
+      "content_sha256": "55fa7a20d993b126c7fa2ab1894cc31c064371cf2090fb187ad0190b9ed639ed",
+      "linked_document_ids": [
+        "2851033"
+      ],
+      "untracked_linked_source_urls": [
+        "https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-voice-cloning-register"
+      ]
+    },
+    {
+      "name": "tts3_errors",
+      "document_id": "2850790",
+      "document_code": "seed-tts-3-0-errors",
+      "title": "错误码",
+      "updated_time": "2026-11-24T03:43:41Z",
+      "source_url": "https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-errors?lang=zh",
+      "api_url": "https://www.volcengine.com/api/doc/getDocDetail?LibraryID=6561&DocumentID=2850790&AuditDocumentID=&type=online",
+      "file": "doc_sync/volcengine/2850790-tts3_errors.md",
+      "content_sha256": "8dd1fad94848b394c14abdcab6a465e24b2bc0efe4925c8035fee716abaa4402",
+      "linked_document_ids": [],
+      "untracked_linked_source_urls": []
+    },
+    {
+      "name": "tts_model_list",
+      "document_id": "2499930",
+      "document_code": "model-list",
+      "title": "模型列表",
+      "updated_time": "2026-11-23T12:35:32Z",
+      "source_url": "https://docs.volcengine.com/docs/doubao-voice/model-list?lang=zh",
+      "api_url": "https://www.volcengine.com/api/doc/getDocDetail?LibraryID=6561&DocumentID=2499930&AuditDocumentID=&type=online",
+      "file": "doc_sync/volcengine/2499930-tts_model_list.md",
+      "content_sha256": "21dff3dcd19a9bfad280f51043207b79fa9211d7617980a98c5164a9a4b187b9",
+      "linked_document_ids": [
+        "1257544",
+        "2851033"
+      ],
+      "untracked_linked_source_urls": []
+    },
+    {
+      "name": "tts_inline_tags",
+      "document_id": "2841631",
+      "document_code": "audio-emotion-tag-inline-best-practices",
+      "title": "音频情感标签（Inline Tag）最佳实践",
+      "updated_time": "2026-11-23T07:17:55Z",
+      "source_url": "https://docs.volcengine.com/docs/doubao-voice/audio-emotion-tag-inline-best-practices?lang=zh",
+      "api_url": "https://www.volcengine.com/api/doc/getDocDetail?LibraryID=6561&DocumentID=2841631&AuditDocumentID=&type=online",
+      "file": "doc_sync/volcengine/2841631-tts_inline_tags.md",
+      "content_sha256": "ff05b4651559dddfc534729ba597ea349e6bd2e8800cbcc4249c33e00db96ca2",
+      "linked_document_ids": [],
+      "untracked_linked_source_urls": []
     }
   ],
   "untracked_linked_document_ids": [
@@ -135,5 +283,10 @@
     "196768",
     "2119699",
     "2534847"
+  ],
+  "untracked_linked_source_urls": [
+    "https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-voice-cloning-register",
+    "https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-voice-design-api",
+    "https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-voice-query"
   ]
 }
