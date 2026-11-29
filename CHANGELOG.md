@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — 2026-11-29
+## 0.4.0 — 2026-11-29
 
 - Refresh 16 official documentation sources, adding TTS 3.0 API, voice,
   language, error, model and inline-tag references.

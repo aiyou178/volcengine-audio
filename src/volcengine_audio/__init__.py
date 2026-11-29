@@ -15,7 +15,7 @@ Example:
     >>> from volcengine_audio import RealtimeDialogueConfig, HOST
 """
 
-__version__ = '0.3.0'
+__version__ = '0.4.0'
 
 # Protocol exports
 from .protocol import (

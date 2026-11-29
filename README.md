@@ -1,5 +1,7 @@
 # Volcengine Audio SDK
 
+Version 0.4.0 includes the TTS 3.0 schemas and the updated Seeduplex fields.
+
 Python SDK for Volcengine (ByteDance) Audio Services, providing comprehensive support for Text-to-Speech (TTS), Speech-to-Text (STT), and Realtime Dialogue capabilities.
 
 [中文 README](README.zh-CN.md) | [Package Maintenance Guide](AGENTS.md)

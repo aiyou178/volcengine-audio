@@ -1,5 +1,7 @@
 # Volcengine Audio SDK
 
+0.4.0 包含 TTS 3.0 协议模型和更新后的 Seeduplex 字段。
+
 用于火山引擎（ByteDance）语音服务的 Python SDK，覆盖语音合成
 （TTS）、语音识别（STT）和端到端实时语音对话能力。
 
