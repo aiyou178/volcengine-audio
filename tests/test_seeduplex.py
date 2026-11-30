@@ -235,7 +235,7 @@ def test_native_pronunciation_and_pitch_reach_complete_request(
   'rules',
   [
     ['/missing'],
-    ['too-long-source/target'],
+    ['0123456789/target'],
     ['two words/target'],
     ['missing-separator'],
     ['word/first', 'word/second'],
@@ -248,14 +248,13 @@ def test_native_pronunciation_rejects_documented_invalid_rules(rules):
 
 
 def test_native_pronunciation_limits_and_pitch_bounds():
-  rules = [f'{i}/word' for i in range(5000)]
+  rules = [f'{i:09d}/word' for i in range(5000)]
   payload = {
     'type': 'session.update',
     'session': {},
     'extension': {'tts': {'extra': {'pronunciation_dict': {'tone': rules}}}},
   }
   assert json.loads(encode_seeduplex_request(payload)) == payload
-  assert SeeduplexPronunciationDictionary(tone=['123456789/replacement'])
   for pitch in (-13, 13):
     with pytest.raises(ValidationError):
       SeeduplexPostProcess(pitch=pitch)

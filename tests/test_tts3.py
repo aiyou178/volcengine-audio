@@ -8,7 +8,6 @@ import pytest
 from pydantic import ValidationError
 
 from volcengine_audio import (
-  TTS3_HOST,
   TTS3ControlRequest,
   TTS3FinalReason,
   TTS3HTTPRequest,
@@ -127,9 +126,11 @@ def test_all_http_options_reach_complete_request():
 
 
 def test_defaults_minimal_inputs_and_model_instances():
-  assert TTS3InitRequest().model_id == 'doubao-seed-tts-3.0'
-  assert TTS3InitRequest().language_code == 'auto'
-  assert encode_tts3_request(TTS3InitRequest()) == '{"event":"init"}'
+  init = TTS3InitRequest()
+  assert init.model_dump(
+    mode='json', include={'model_id', 'language_code'}
+  ) == {'model_id': 'doubao-seed-tts-3.0', 'language_code': 'auto'}
+  assert encode_tts3_request(init) == '{"event":"init"}'
   assert json.loads(encode_tts3_request(TTS3TextRequest(content='你好'))) == {
     'event': 'text',
     'content': '你好',
@@ -266,18 +267,21 @@ def test_audio_alignment_error_and_session_closure():
   ).is_session_closed
 
 
-def test_urls_keep_voice_identifiers_in_one_path_segment():
+@pytest.mark.parametrize(
+  ('builder', 'scheme', 'endpoint'),
+  [
+    (tts3_http_url, 'https', 'streaming'),
+    (tts3_websocket_url, 'wss', 'streaming-input'),
+  ],
+)
+def test_urls_keep_voice_identifiers_in_one_path_segment(
+  builder, scheme, endpoint
+):
+  prefix = f'{scheme}://voice.cn-beijing.volces.com/api/v3/text-to-speech'
   voice = 'multi_female_tuanzi_v3_uranus_bigtts'
-  assert TTS3_HOST == 'voice.cn-beijing.volces.com'
-  assert tts3_http_url(voice) == (
-    f'https://{TTS3_HOST}/api/v3/text-to-speech/{voice}/streaming'
+  assert builder(voice) == f'{prefix}/{voice}/{endpoint}'
+  assert builder('clone/voice ?#') == (
+    f'{prefix}/clone%2Fvoice%20%3F%23/{endpoint}'
   )
-  assert tts3_websocket_url(voice) == (
-    f'wss://{TTS3_HOST}/api/v3/text-to-speech/{voice}/streaming-input'
-  )
-  assert tts3_http_url('clone/voice ?#').endswith(
-    '/clone%2Fvoice%20%3F%23/streaming'
-  )
-  for builder in (tts3_http_url, tts3_websocket_url):
-    with pytest.raises(ValueError, match='voice_id'):
-      builder('')
+  with pytest.raises(ValueError, match='voice_id'):
+    builder('')
