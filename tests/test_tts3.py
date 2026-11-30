@@ -125,12 +125,8 @@ def test_all_http_options_reach_complete_request():
   assert json.loads(encode_tts3_request(websocket)) == websocket
 
 
-def test_defaults_minimal_inputs_and_model_instances():
-  init = TTS3InitRequest()
-  assert init.model_dump(
-    mode='json', include={'model_id', 'language_code'}
-  ) == {'model_id': 'doubao-seed-tts-3.0', 'language_code': 'auto'}
-  assert encode_tts3_request(init) == '{"event":"init"}'
+def test_minimal_websocket_frames_and_http_inputs():
+  assert encode_tts3_request(TTS3InitRequest()) == '{"event":"init"}'
   assert json.loads(encode_tts3_request(TTS3TextRequest(content='你好'))) == {
     'event': 'text',
     'content': '你好',

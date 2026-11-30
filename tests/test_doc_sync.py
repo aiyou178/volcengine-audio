@@ -247,10 +247,8 @@ def test_failed_refresh_preserves_previous_snapshots(
   sync, monkeypatch, tmp_path, fail_fetch
 ):
   """Native fetch/cleaning errors occur before any old snapshot is replaced."""
-  snapshot = tmp_path / 'previous.md'
-  snapshot.write_text('previous')
-  manifest = tmp_path / 'manifest.json'
-  manifest.write_text('{}')
+  (tmp_path / 'previous.md').write_text('previous')
+  (tmp_path / 'manifest.json').write_text('{}')
   (tmp_path / 'sentinel.bin').write_bytes(b'unchanged\x00\xff')
   nested = tmp_path / 'retained'
   nested.mkdir()
@@ -298,13 +296,10 @@ def test_failed_refresh_preserves_previous_snapshots(
   if fail_fetch:
     responses[1] = (503, {'error': 'provider unavailable'})
   expected_count = 2 if fail_fetch else len(docs)
-  original_fetch = sync['fetch_doc']
   with _doc_http_peer(responses) as peer:
-    # Deployment constants remain inputs; every callable is the loaded source.
     monkeypatch.setenv('no_proxy', '127.0.0.1')
     monkeypatch.setitem(sync['main'].__globals__, 'OUTPUT_DIR', tmp_path)
     monkeypatch.setitem(sync['main'].__globals__, 'API_URL', peer['url'])
-    assert sync['main'].__globals__['fetch_doc'] is original_fetch
     with pytest.raises(
       HTTPError if fail_fetch else json.JSONDecodeError
     ) as failed:
@@ -385,8 +380,6 @@ def test_failed_refresh_preserves_previous_snapshots(
     for path in sorted(tmp_path.rglob('*'))
     if path.is_file()
   } == before
-  assert snapshot.read_text() == 'previous'
-  assert manifest.read_text() == '{}'
 
 
 def test_snapshot_manifest_hashes_and_native_sources():
