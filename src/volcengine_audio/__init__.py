@@ -20,6 +20,7 @@ __version__ = '0.4.0'
 # Protocol exports
 from .protocol import (
   HOST,
+  SEED_REALTIME_URL,
   SEEDUPLEX_URL,
   SEEDUPLEX_DEFAULT_VOICE,
   TTS3_HOST,
@@ -36,9 +37,23 @@ from .protocol import (
   MessageType,
   MessageTypeSpecificFlag,
   ProtocolVersion,
+  SeedRealtimeResponseEvent,
   SerializationMethod,
   generate_before_payload,
   generate_header,
+)
+
+from .seed_realtime import (
+  SeedRealtimeEvent,
+  SeedRealtimeImageRequest,
+  SeedRealtimeRequest,
+  SeedRealtimeResponse,
+  SeedRealtimeSession,
+  SeedRealtimeSessionRequest,
+  SeedRealtimeUsage,
+  SeedRealtimeVideo,
+  encode_seed_realtime_request,
+  parse_seed_realtime_event,
 )
 
 # Realtime dialogue exports
@@ -293,4 +308,16 @@ __all__ = [
   'SEEDUPLEX_URL',
   'SEEDUPLEX_DEFAULT_VOICE',
   'SeeduplexServerEventType',
+  'SEED_REALTIME_URL',
+  'SeedRealtimeEvent',
+  'SeedRealtimeImageRequest',
+  'SeedRealtimeRequest',
+  'SeedRealtimeResponse',
+  'SeedRealtimeResponseEvent',
+  'SeedRealtimeSession',
+  'SeedRealtimeSessionRequest',
+  'SeedRealtimeUsage',
+  'SeedRealtimeVideo',
+  'encode_seed_realtime_request',
+  'parse_seed_realtime_event',
 ]

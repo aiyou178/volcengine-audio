@@ -3,6 +3,24 @@
   "command": "python scripts/sync_volcengine_docs.py",
   "docs": [
     {
+      "name": "seed_realtime",
+      "document_id": "2722879",
+      "document_code": "seedrealtime",
+      "title": "端到端实时音视频通话（Seed-Realtime）",
+      "updated_time": "2026-12-04T09:09:49Z",
+      "source_url": "https://docs.volcengine.com/docs/doubao-voice/seedrealtime?lang=zh",
+      "api_url": "https://www.volcengine.com/api/doc/getDocDetail?LibraryID=6561&DocumentID=2722879&AuditDocumentID=&type=online",
+      "file": "doc_sync/volcengine/2722879-seed_realtime.md",
+      "content_sha256": "3be74fd9f6ee2f77a8120a5b4746a5ff11625c31ed782dc8db1c2f62eed56a3e",
+      "linked_document_ids": [
+        "1257544",
+        "2549732",
+        "2850787",
+        "2851033"
+      ],
+      "untracked_linked_source_urls": []
+    },
+    {
       "name": "seeduplex_realtime",
       "document_id": "2549778",
       "document_code": "end-to-end-real-time-voice-full-duplex-version",

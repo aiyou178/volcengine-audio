@@ -24,6 +24,12 @@ class DocSource:
 
 DOCS = [
   DocSource(
+    name='seed_realtime',
+    document_id='2722879',
+    source_url='https://docs.volcengine.com/docs/doubao-voice/seedrealtime?lang=zh',
+    document_code='seedrealtime',
+  ),
+  DocSource(
     name='seeduplex_realtime',
     document_id='2549778',
     source_url='https://www.volcengine.com/docs/6561/2549778?lang=zh',

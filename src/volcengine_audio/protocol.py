@@ -15,6 +15,15 @@ TTS3_HOST = 'voice.cn-beijing.volces.com'
 
 SEEDUPLEX_URL = f'wss://{HOST}/api/v3/duplex/realtime/dialogue'
 SEEDUPLEX_DEFAULT_VOICE = 'zh_female_vv_jupiter_bigtts'
+SEED_REALTIME_URL = f'wss://{HOST}/api/v3/realtime'
+
+
+class SeedRealtimeResponseEvent(str, Enum):
+  """Response boundaries specific to Seed Realtime 1.0."""
+
+  created = 'response.created'
+  canceled = 'response.canceled'
+  done = 'response.done'
 
 
 class SeeduplexServerEventType(str, Enum):

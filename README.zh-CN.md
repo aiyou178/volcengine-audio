@@ -11,13 +11,13 @@
 
 * **语音识别（STT）**：支持火山引擎 ASR V2 / V3 请求模型与协议辅助函数
 * **语音合成（TTS）**：支持旧版协议及 TTS 3.0 HTTP JSONL/WebSocket JSON 模型
-* **实时语音对话**：提供旧版二进制 S2S 和原生 Seeduplex JSON 模型
+* **实时语音对话**：提供旧版二进制 S2S、Seeduplex 和 Seed Realtime JSON 模型
 * **底层协议支持**：提供二进制协议头与事件工具函数
 * **类型安全**：请求与响应模型基于 Pydantic 校验
 
 ## 文档
 
-文档核对日期：`2026-11-29`。
+文档快照基线为 `2026-11-29`，Seed Realtime 核对日期为 `2026-12-11`。
 
 本次同步覆盖 16 份官方文档，新增 TTS 3.0 HTTP 流式、WebSocket 流式、
 音色、语种、错误码、模型兼容性和情感标签来源。原生 Seeduplex 新增
@@ -33,6 +33,7 @@ TTS 3.0 使用 `voice.cn-beijing.volces.com`、`X-Api-Key` 鉴权和 JSON 事件
 ### 当前跟踪的上游文档
 
 - 原生 Seeduplex API: `2026-11-12T04:45:23Z` - <https://www.volcengine.com/docs/6561/2549778?lang=zh>
+- Seed Realtime API: `2026-12-04T09:09:49Z` - <https://docs.volcengine.com/docs/doubao-voice/seedrealtime>
 - 原生 Seeduplex 接入必读: `2026-10-26T02:29:18Z` - <https://www.volcengine.com/docs/6561/2549732?lang=zh>
 - 实时对话: `2026-09-28T06:55:02Z` - <https://www.volcengine.com/docs/6561/1594356?lang=zh>
 - TTS WebSocket 双向流式 V3: `2026-05-25T08:51:30Z` - <https://www.volcengine.com/docs/6561/1329505?lang=zh>
@@ -82,6 +83,13 @@ uv run ruff format src tests
 `tests`。
 
 ## 快速开始
+
+### Seed Realtime 1.0
+
+使用 `SEED_REALTIME_URL`、`encode_seed_realtime_request` 和
+`parse_seed_realtime_event`，会话模型指定 `1.3.0.0`。服务端通过
+`response.created`、`response.canceled` 和 `response.done` 划分播报。
+用量随 `event.response.usage` 返回。
 
 ### 原生 Seeduplex
 

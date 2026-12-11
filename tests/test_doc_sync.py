@@ -263,6 +263,7 @@ def test_failed_refresh_preserves_previous_snapshots(
   }
   docs = sync['DOCS']
   assert [doc.document_id for doc in docs] == [
+    '2722879',
     '2549778',
     '2549732',
     '1594356',

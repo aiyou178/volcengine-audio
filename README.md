@@ -10,15 +10,15 @@ Python SDK for Volcengine (ByteDance) Audio Services, providing comprehensive su
 
 - **Speech-to-Text (STT)**: Convert audio to text using Volcengine's ASR services (V2 and V3 APIs)
 - **Text-to-Speech (TTS)**: Legacy TTS and TTS 3.0 HTTP JSONL/WebSocket JSON schemas
-- **Realtime Dialogue**: Legacy binary S2S and native Seeduplex JSON models
+- **Realtime Dialogue**: Legacy binary S2S, Seeduplex and Seed Realtime JSON models
 - **Protocol Support**: Low-level protocol utilities for custom implementations
 - **Type Safety**: Pydantic models for documented request and response fields
 
 ## Documentation
 
-Documentation checked: `2026-11-29`.
+Documentation snapshot baseline `2026-11-29`. Seed Realtime checked `2026-12-11`.
 
-The latest sync covers 16 official sources, including TTS 3.0 HTTP streaming,
+The snapshots cover 17 official sources, including TTS 3.0 HTTP streaming,
 WebSocket streaming, voices, languages, errors, model compatibility and inline
 tags. Native Seeduplex now preserves `extension.tts.extra.pronunciation_dict`
 and `post_process.pitch`. Its input guide also specifies speech/noise levels.
@@ -34,6 +34,7 @@ the caller's responsibility.
 ### Current Tracked Sources
 
 - Native Seeduplex API: `2026-11-12T04:45:23Z` - <https://www.volcengine.com/docs/6561/2549778?lang=zh>
+- Seed Realtime API: `2026-12-04T09:09:49Z` - <https://docs.volcengine.com/docs/doubao-voice/seedrealtime>
 - Native Seeduplex integration guide: `2026-10-26T02:29:18Z` - <https://www.volcengine.com/docs/6561/2549732?lang=zh>
 - Realtime dialogue: `2026-09-28T06:55:02Z` - <https://www.volcengine.com/docs/6561/1594356?lang=zh>
 - TTS WebSocket bidirectional V3: `2026-05-25T08:51:30Z` - <https://www.volcengine.com/docs/6561/1329505?lang=zh>
@@ -83,6 +84,13 @@ This package is a standalone SDK. Keep source under `src/volcengine_audio` and
 tests under `tests`.
 
 ## Quick Start
+
+### Seed Realtime 1.0
+
+Use `SEED_REALTIME_URL`, `encode_seed_realtime_request` and
+`parse_seed_realtime_event` with `session.model='1.3.0.0'`. The provider
+delimits output with `response.created`, `response.canceled`, and
+`response.done`. Usage is available in `event.response.usage` when supplied.
 
 ### Native Seeduplex
 

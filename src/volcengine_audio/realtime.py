@@ -360,14 +360,17 @@ class SeeduplexTool(BaseModel):
   parameters: dict[str, Any]
 
 
-class SeeduplexSession(BaseModel):
-  """Create/update settings; an explicit tools=[] replaces the whole set."""
-
+class _RealtimeSession(BaseModel):
   id: str = ''
-  model: Literal['1.2.6.1'] = '1.2.6.1'
   instructions: str = ''
   audio: SeeduplexAudio = Field(default_factory=SeeduplexAudio)
   tools: list[SeeduplexTool] = Field(default_factory=list)
+
+
+class SeeduplexSession(_RealtimeSession):
+  """Create/update settings; an explicit tools=[] replaces the whole set."""
+
+  model: Literal['1.2.6.1'] = '1.2.6.1'
 
 
 class SeeduplexPronunciationDictionary(BaseModel):
@@ -544,15 +547,7 @@ class SeeduplexError(BaseModel):
   param: str | None = None
 
 
-class SeeduplexEvent(BaseModel):
-  """Native downstream envelope, including ASR errors and context/FC items.
-
-  Unknown event names are retained for forward-compatible dispatch. Usage is
-  opaque: the native docs name response.done but do not specify its payload.
-  Do not assume OpenAI usage fields or force legacy binary usage onto it.
-  """
-
-  type: SeeduplexServerEventType | str
+class _RealtimeEvent(BaseModel):
   event_id: str = ''
   item_id: str = ''
   content_index: int = 0
@@ -564,7 +559,6 @@ class SeeduplexEvent(BaseModel):
   tts_type: (
     Literal['audit_content_risky', 'chat_tts_text', 'network', 'default'] | str
   ) = ''
-  session: SeeduplexSession = Field(default_factory=SeeduplexSession)
   items: list[
     SeeduplexFunctionCall
     | SeeduplexMessage
@@ -574,6 +568,13 @@ class SeeduplexEvent(BaseModel):
   status_code: str | int = ''
   message: str = ''
   error: SeeduplexError | None = None
+
+
+class SeeduplexEvent(_RealtimeEvent):
+  """Native downstream envelope with the opaque Seeduplex usage payload."""
+
+  type: SeeduplexServerEventType | str
+  session: SeeduplexSession = Field(default_factory=SeeduplexSession)
   usage: dict[str, Any] = Field(default_factory=dict)
 
 
